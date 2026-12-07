@@ -15,7 +15,7 @@ pipeline {
 
         stage('Install dependencies') {
             steps {
-                sh 'python3 -m venv .venv'
+                sh 'rm -rf .venv && python3 -m venv .venv'
                 sh '. .venv/bin/activate && pip install -r requirements.txt'
             }
         }
@@ -54,9 +54,11 @@ pipeline {
         success {
             echo 'CampusPulse pipeline completed successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check the console output.'
         }
+
         always {
             echo 'Pipeline execution finished.'
         }
