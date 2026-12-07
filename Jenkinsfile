@@ -22,7 +22,7 @@ pipeline {
 
         stage('Run tests') {
             steps {
-                sh '. .venv/bin/activate && pytest -v'
+                sh '. .venv/bin/activate && PYTHONPATH=. pytest -v'
             }
         }
 
