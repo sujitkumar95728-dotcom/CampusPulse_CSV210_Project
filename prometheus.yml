@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: campuspulse
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["campuspulse:5000"]

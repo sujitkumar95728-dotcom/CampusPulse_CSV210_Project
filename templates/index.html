@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusPulse | Campus Issue Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f6f4;color:#17251e}
+header{background:#102b22;color:white;padding:28px max(5%,calc((100% - 1100px)/2))}
+header h1{margin:0;font-size:30px}header p{color:#c7ded1;margin-bottom:0}
+main{max-width:1100px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:340px 1fr;gap:22px}
+.card{background:white;border-radius:14px;padding:22px;box-shadow:0 5px 22px #183c2810}
+h2{margin-top:0;font-size:20px}label{display:block;font-weight:bold;margin:13px 0 6px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #cbd8d0;border-radius:8px;font:inherit}
+textarea{min-height:90px}button{background:#16784d;color:white;border:0;padding:11px 16px;border-radius:8px;cursor:pointer;font-weight:bold}
+button:hover{background:#105d3b}.issue{border:1px solid #e2eae5;border-radius:10px;padding:14px;margin:12px 0}
+.meta{font-size:13px;color:#63736a}.status{font-weight:bold;color:#16784d}.msg{min-height:22px;color:#16784d}
+@media(max-width:750px){main{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><h1>🌱 CampusPulse</h1><p>Report campus issues. Track progress. Build a better campus.</p></header>
+<main>
+<section class="card"><h2>Report an issue</h2>
+<form id="issueForm">
+<label>Your name</label><input id="student" required maxlength="80" placeholder="Student name">
+<label>Campus location</label><input id="location" required maxlength="120" placeholder="e.g. Library, Block A">
+<label>Describe the issue</label><textarea id="description" required maxlength="500" placeholder="What needs attention?"></textarea>
+<br><br><button type="submit">Submit report</button><p class="msg" id="message"></p>
+</form></section>
+<section class="card"><h2>Reported issues</h2><p class="meta">Live list from the application database</p><div id="issues">Loading…</div></section>
+</main>
+<script>
+async function loadIssues(){
+ const box=document.getElementById('issues');
+ try{
+  const r=await fetch('/api/issues'); if(!r.ok) throw Error('Could not load issues');
+  const data=await r.json();
+  box.innerHTML=data.length?data.map(x=>`<article class="issue"><b>#${x.id} · ${escapeHtml(x.location)}</b><p>${escapeHtml(x.description)}</p><div class="meta">Reported by ${escapeHtml(x.student)} · ${escapeHtml(x.created_at)}</div><p class="status">${escapeHtml(x.status)}</p><select id="s${x.id}"><option>Pending</option><option>In Progress</option><option>Resolved</option></select> <button onclick="updateStatus(${x.id})">Update</button></article>`).join(''):'No reports yet. Add the first one!';
+ }catch(e){box.textContent=e.message}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function updateStatus(id){
+ const status=document.getElementById('s'+id).value;
+ const r=await fetch('/api/issues/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+ if(r.ok) loadIssues(); else alert('Update failed');
+}
+document.getElementById('issueForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const payload={student:student.value,location:location.value,description:description.value};
+ const r=await fetch('/api/issues',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const result=await r.json(); document.getElementById('message').textContent=result.message||result.error;
+ if(r.ok){e.target.reset();loadIssues()}
+});
+loadIssues();
+</script></body></html>
